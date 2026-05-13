@@ -1,0 +1,145 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+
+package "Модуль: Вид и идентичность" as M1 {
+  component "Species\n(reuse OntoSpecies)" as S
+  component "Identifiers & Isotope/Charge/Spin" as ID
+}
+
+package "Модуль: Условия и контекст" as M2 {
+  component "ConditionSet:\nT, P, phase, solvent, catalyst" as C
+  component "TimeScale:\nlifetime / half-life / observation window" as TS
+}
+
+package "Модуль: Утверждение о стабильности" as M3 {
+  component "StabilityClaim" as SC
+  component "StabilityType:\nthermodynamic / kinetic /\nstructural / observational" as ST
+  component "Classification:\nstable / metastable /\ntransient / unstable / unknown" as CLS
+}
+
+package "Модуль: Свидетельства" as M4 {
+  component "EvidenceItem" as EV
+  component "EvidenceMethod" as EM
+  component "EvidenceResult:\nenergies, freqs, barriers, spectra" as ER
+  component "Quantities & Units" as Q
+}
+
+package "Модуль: Доверие и происхождение" as M5 {
+  component "Provenance (PROV-O)" as P
+  component "Confidence / Uncertainty" as CF
+}
+
+S --> SC
+C --> SC
+TS --> SC
+ST --> SC
+EV --> SC
+EM --> EV
+ER --> EV
+ER --> Q
+P --> EV
+CF --> EV
+ID --> S
+CLS --> SC
+
+@enduml
+
+@startuml
+start
+
+if (EvidenceItem.kind == "computation"?) then (yes)
+
+  if (EvidenceMethod == "frequency_analysis"?) then (yes)
+
+    if (stationaryPointGeometryConverged == true?) then (yes)
+
+      if (imaginaryFrequencyCount == 0?) then (yes)
+        :Create StabilityClaim;
+        :assertsClassification = "stable_or_metastable";
+        :hasStabilityType = "structural";
+        :supportedBy = this EvidenceItem;
+        :confidenceScore = f(levelOfTheory, basisSet, convergenceTightness);
+      else (no)
+      endif
+
+    else (no)
+    endif
+
+  else (no)
+  endif
+
+  if (EvidenceMethod in {"PES_scan","TS_search","IRC"}?) then (yes)
+
+    if (hasActivationGibbsEnergy = ΔG‡?) then (yes)
+
+      if (ConditionSet.temperature = T?) then (yes)
+
+        :k_est = (kB*T/h) * exp(-ΔG‡/(R*T));
+        :lifetime_est = 1 / k_est;
+
+        if (lifetime_est < τ_threshold?) then (yes)
+          :Create or update StabilityClaim;
+          :assertsClassification = "transient";
+          :hasStabilityType = "kinetic";
+          :confidenceScore = g(quality_of_TS, method, tunneling_correction_flag);
+        else (no)
+        endif
+
+      else (no)
+      endif
+
+    else (no)
+    endif
+
+  else (no)
+  endif
+
+else (no)
+endif
+
+stop
+@enduml
+
+
+@startuml
+start
+
+partition "Rule A: structural stability evidence" {
+  if (kind = computation) then (yes)
+    if (method = frequency_analysis) then (yes)
+      if (geometry converged = true) then (yes)
+        if (imaginaryFrequencyCount = 0) then (yes)
+          :Infer StabilityClaim;
+          :Classification = stable_or_metastable;
+          :StabilityType = structural;
+          :supportedBy = EvidenceItem;
+          :confidenceScore = f(levelOfTheory,\nbasisSet,\nconvergenceTightness);
+        endif
+      endif
+    endif
+  endif
+}
+
+partition "Rule B: kinetic transience" {
+  if (kind = computation) then (yes)
+    if (method in {PES_scan, TS_search, IRC}) then (yes)
+      if (ΔG‡ available) then (yes)
+        if (temperature T available) then (yes)
+          :Compute k_est = (kB*T/h) * exp(-ΔG‡/(R*T));
+          :Compute lifetime_est = 1/k_est;
+          if (lifetime_est < τ_threshold) then (yes)
+            :Infer / update StabilityClaim;
+            :Classification = transient;
+            :StabilityType = kinetic;
+            :confidenceScore = g(quality_of_TS,\nmethod,\ntunneling_correction_flag);
+          endif
+        endif
+      endif
+    endif
+  endif
+}
+
+stop
+@enduml

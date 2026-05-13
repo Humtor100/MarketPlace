@@ -1,0 +1,30 @@
+# IDE
+.idea/
+*.iml
+
+# Java / Maven
+target/
+*.log
+
+# Frontend dependencies
+node_modules/
+
+# Env
+.env
+
+# Docker / DB data
+**/data/
+**/volume-data/
+**/mysql/
+**/mongo/
+**/mongodb/
+*.sock
+*.log
+WiredTiger*
+
+# Git
+.git
+
+# OS
+.DS_Store
+Thumbs.db
